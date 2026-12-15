@@ -158,7 +158,7 @@ if seleccion:
     # Determinamos el tipo de subyacente
     with col_33:
         dividendo = st.radio("Tipo de Subyacente", 
-                            ["Sin dividendos", "Con dividendos discretos", "Con dividendos continuos"])
+                            ["Sin dividendos", "Con dividendos continuos"])
         Subyacente_del_Derivado.tipo_subyacente = dividendo
         reconstruir_arbol_por_dividendos()
 
@@ -166,21 +166,7 @@ if seleccion:
         if st.session_state["tipo_arbol_seleccionado"]:
             crear_modificar_arbol(st.session_state["tipo_arbol_seleccionado"], Derivado)
     
-
-        if dividendo == "Con dividendos discretos":
-
-            with col_34:
-                monto = st.number_input("Monto dividendo", min_value=0.0, step=1.0)
-                Subyacente_del_Derivado.monto_dividendo = monto
-                reconstruir_arbol_por_dividendos()
-                            
-            with col_35:
-                periodicidad = st.radio("Periodicidad", 
-                                       ["Anual", "Semestral", "Mensual", "Por periodo"])
-                Subyacente_del_Derivado.periodicidad = periodicidad
-                reconstruir_arbol_por_dividendos()
-
-        elif dividendo == "Con dividendos continuos":
+        if dividendo == "Con dividendos continuos":
             with col_34:
                 tasa_div = st.number_input("Tasa dividendo",min_value=0.0,max_value=1.0,step=0.0001,format="%.4f")
                 Subyacente_del_Derivado.tasa_dividendo = tasa_div

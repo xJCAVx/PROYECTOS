@@ -53,13 +53,12 @@ def Black_Scholes(derivado, sigma):
 
 class Subyacente:
     """Clase que representa el activo subyacente"""
-    def __init__(self, S0, tipo_subyacente = None, monto_dividendo = None, tasa_dividendo = None, periodicidad = None):
+    def __init__(self, S0, tipo_subyacente = None, tasa_dividendo = None):
         
         self.S0 = S0                                                                           # Precio inicial del subyacente
-        self.tipo_subyacente = tipo_subyacente                                                 # Sin dividendos / Con dividendos discretos / Con dividendos continuos
-        self.monto_dividendo = monto_dividendo                                                 # Monto dividendos discretos
+        self.tipo_subyacente = tipo_subyacente                                                 # Sin dividendos / Con dividendos continuos                                              
         self.tasa_dividendo = tasa_dividendo if tasa_dividendo is not None else 0              # Tasa dividendos continuos
-        self.periodicidad = periodicidad                                                       # Cada cuanto se pagan los dividendos 
+               
 
 
 # DERIVADOS ----------------------------------------------------------------------------------------------
@@ -167,55 +166,11 @@ class Arbol_Binomial:
         """Modifica el precio de un nodo específico"""
         self.niveles[tiempo][indice_nodo] = nodo_nuevo
 
-
-    def calcular_dividendos_por_periodo(self):
-        """Calculamos los pagos de dividendos discretos"""
-        self.periodos_con_dividendo = []
-        self.dividendos_por_periodo = {}
-
-        tipo = getattr(self.Subyacente, "tipo_subyacente", None)
-        monto = getattr(self.Subyacente, "monto_dividendo", None)
-        periodicidad = getattr(self.Subyacente, "periodicidad", None)
-
-        if tipo != "Con dividendos discretos" or monto in (None,0):
-            return
-        
-        pagos_por_año = {
-                        "Anual" : 1,
-                        "Semestral" : 2,
-                        "Mensual": 12,
-                        "Por periodo" : None
-                        }
-        
-        if periodicidad == "Por periodo":
-            self.periodos_con_dividendo = list(range(1,self.N+1))
-        else:
-            pagos = pagos_por_año.get(periodicidad,1)
-            # Cantidad de pagos hasta el vencimiento T
-            if pagos is None:
-                self.periodos_con_dividendo = []
-            else:
-                max_pagos = int(self.T * pagos) 
-                for k in range(1, max_pagos + 1):
-                    pago_t = k /pagos # tiempo en años
-                    idx = int(round(pago_t * self.N / self.T))
-                    idx = max(1,min(self.N, idx))
-                    if idx not in self.periodos_con_dividendo:
-                        self.periodos_con_dividendo.append(idx)
-            
-        for periodo in self.periodos_con_dividendo:
-            self.dividendos_por_periodo[periodo] = monto
-
-
     def construir_arbol_multiplicativo(self):
         """
         Construye árbol multiplicativo: S(t,j) = S0 * u^j * d^(t-j)
         """
         self.niveles = [[self.Subyacente.S0]]
-
-        if getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos discretos":
-            if not hasattr(self, "periodos_con_dividendo"):
-                self.calcular_dividendos_por_periodo()
 
         # Por que cada i es un periodo
         for i in range(1, self.N + 1): 
@@ -224,14 +179,7 @@ class Arbol_Binomial:
             for j in range(i + 1):
                 nodo = self.Subyacente.S0 * (self.u ** j) * (self.d ** (i - j))
 
-                # Si hay dividendos discretos, restar suma de dividendos pagados hasta periodo i
-                if getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos discretos":
-                    dividendos_acumulados = 0.0
-                    for periodo, monto in self.dividendos_por_periodo.items():
-                        if periodo <=i:
-                            dividendos_acumulados += monto
-                    nodo = nodo - dividendos_acumulados
-
+                # Dividendo continuo
                 if getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos continuos":
                     q = getattr(self.Subyacente, "tasa_dividendo",0.0)
                     nodo = nodo * math.exp(-q * i * self.delta)
@@ -242,7 +190,7 @@ class Arbol_Binomial:
 
     def arbol_temporal(self):
         """Construye un árbol general correctamente,
-        con dividendos discretos y continuos arbitrage-free"""
+        con dividendos continuos"""
         
         if self.tipo == "General":
             self.niveles = [[self.Subyacente.S0]]
@@ -258,16 +206,8 @@ class Arbol_Binomial:
                     arriba = p + delta_t
                     nivel.extend([abajo, arriba])
 
-                # Dividendo discreto
-                if getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos discretos":
-                    if not hasattr(self, "periodos_con_dividendo"):
-                        self.calcular_dividendos_por_periodo()
-
-                    if t in self.periodos_con_dividendo and t < self.N:
-                        nivel = [s - self.Subyacente.monto_dividendo for s in nivel]
-
                 # Dividendo continuo
-                elif getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos continuos":
+                if getattr(self.Subyacente, "tipo_subyacente", None) == "Con dividendos continuos":
                     q = getattr(self.Subyacente, "tasa_dividendo", None) or 0.0
                     factor = math.exp(-q * self.delta)
                     nivel = [s * factor for s in nivel]
