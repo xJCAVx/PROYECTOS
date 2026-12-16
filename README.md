@@ -4,13 +4,17 @@ Interactive web app that **prices options from scratch with a binomial tree mode
 
 **Live demo:** https://proyecto-derivados.streamlit.app/
 
-![alt text](image.png)
+![alt text](image-1.png)
+
+![alt text](image-2.png)
+
+![alt text](image-3.png)
 
 ## Features
 
 - **Instruments** — European and American calls and puts, and digital (binary) options, both Cash-or-Nothing and Asset-or-Nothing.
 - **Underlying** — With no dividends or with a continuous dividend yield.
-- **Tree constructions** — General (additive), recombining, and multiplicative ( S(t,j) = S₀·uʲ·d^(t−j) ).
+- **Tree constructions** — General, recombining, and multiplicative.
 - **Pricing** — Builds the underlying and derivative trees node by node under no-arbitrage, derives the risk-neutral probabilities, and prices by backward induction.
 - **Hedging** — Computes the replicating portfolio at each node: Δ (units of the underlying) and B (position in the risk-free bond).
 - **American options** — Detects and flags the nodes where early exercise is optimal.
